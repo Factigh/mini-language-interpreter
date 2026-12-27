@@ -1,0 +1,14 @@
+/* TextJedi example */
+new text greeting; new text name; new int length;
+
+name := "world";
+greeting := "Hello" + " " + name;
+length := size(greeting);
+
+output greeting;
+output "Length: " + asString(length);
+output subs(greeting, 0, 5);
+output insert(greeting, 5, ",");
+output override(greeting, 6, "there");
+output greeting - "Hello ";
+output locate(greeting, name, 0) + 1 + 1;
