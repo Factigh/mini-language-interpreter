@@ -575,7 +575,7 @@ static Value callAsText(void) {
 /* 
    EXPRESSION EVALUATOR
     Evaluates an expression and returns its Value.
-   Only one binary operator per expression (no chaining needed).
+    + and - can be chained and are evaluated left to right.
     */
 
 /* Evaluate the leftmost unit: a literal, variable reference, or function call */
@@ -626,26 +626,12 @@ static Value evalPrimary(void) {
 }
 
 /*
- * evalExpr — evaluate a full expression (primary optionally followed by +/-)
+ * applyOp — apply a single + or - to two values
  *
  * int  + : addition        int  - : subtraction (underflow is an error)
  * text + : concatenation   text - : remove first occurrence of right from left
  */
-static Value evalExpr(void) {
-    Value left = evalPrimary();
-
-    Token op = peekToken();   /* clone */
-    if (op.type != TK_PLUS && op.type != TK_MINUS) {
-        freeToken(&op);
-        return left;   /* no operator — return primary as-is */
-    }
-    freeToken(&op);
-
-    Token cop = consume();   /* eat the operator */
-    TokenType opType = cop.type;
-    freeToken(&cop);
-
-    Value right = evalPrimary();
+static Value applyOp(Value left, TokenType opType, Value right) {
 
     /* integer arithmetic */
     if (left.type == VAR_INT && right.type == VAR_INT) {
@@ -704,6 +690,24 @@ static Value evalExpr(void) {
 
     fprintf(stderr, "Error: type mismatch in arithmetic expression\n");
     freeVal(&left); freeVal(&right); exit(1);
+}
+
+/* Evaluate a full expression: primaries joined by + or -, left to right */
+static Value evalExpr(void) {
+    Value left = evalPrimary();
+
+    while (1) {
+        Token op = peekToken();
+        TokenType opType = op.type;
+        freeToken(&op);
+        if (opType != TK_PLUS && opType != TK_MINUS) return left;
+
+        Token cop = consume();   /* eat the operator */
+        freeToken(&cop);
+
+        Value right = evalPrimary();
+        left = applyOp(left, opType, right);
+    }
 }
 
 /* 
