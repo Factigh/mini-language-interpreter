@@ -434,8 +434,8 @@ static Value callSubs(void) {
     int end = (int)ve.ival;
 
     /* clamp to valid range so we never go out of bounds */
-    if (beg < 0)   beg = 0;
-    if (end > len) end = len;
+    if (beg < 0) beg = len;
+    if (end < 0 || end > len) end = len;
     if (beg > end) beg = end;
 
     int   sz  = end - beg;
@@ -495,8 +495,7 @@ static Value callInsert(void) {
     int loc  = (int)vloc.ival;
     int tlen = (int)strlen(vt.sval);
     int ilen = (int)strlen(vins.sval);
-    if (loc < 0)    loc = 0;
-    if (loc > tlen) loc = tlen;
+    if (loc < 0 || loc > tlen) loc = tlen;
 
     /* build: [0..loc) + insertion + [loc..end) */
     char *buf = malloc(tlen + ilen + 1);
@@ -648,6 +647,10 @@ static Value evalExpr(void) {
     /* integer arithmetic */
     if (left.type == VAR_INT && right.type == VAR_INT) {
         if (opType == TK_PLUS) {
+            if (left.ival > UINT_MAX - right.ival) {
+                fprintf(stderr, "Error: integer overflow in addition\n");
+                freeVal(&left); freeVal(&right); exit(1);
+            }
             Value r = makeInt(left.ival + right.ival);
             freeVal(&left); freeVal(&right); return r;
         } else {
@@ -790,9 +793,13 @@ static void execStatement(void) {
         fseek(f, 0, SEEK_END);
         long sz = ftell(f);
         rewind(f);
+        if (sz < 0 || sz == LONG_MAX) {
+            fprintf(stderr, "Error: cannot read file '%s'\n", fname);
+            fclose(f); exit(1);
+        }
         char *buf = malloc(sz + 1);
-        fread(buf, 1, sz, f);
-        buf[sz] = '\0';
+        size_t n = fread(buf, 1, sz, f);
+        buf[n] = '\0';
         fclose(f);
         setTextVar(v, buf);
         free(buf);
@@ -897,7 +904,7 @@ static void runProgram(void) {
    */
 int main(int argc, char *argv[]) {
     if (argc != 2) {
-        fprintf(stderr, "Usage: TextJedi <filename>\n");
+        fprintf(stderr, "Usage: .\\Interpreter <filename>\n");
         return 1;
     }
     char inputFile[300];
