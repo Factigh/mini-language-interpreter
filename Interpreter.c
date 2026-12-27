@@ -451,7 +451,8 @@ static Value callSubs(void) {
 /*
  * locate(haystack, needle, start) -> int
  * Searches for needle in haystack starting at index start.
- * Returns the position of the match, or 0 if not found.
+ * Returns the position of the match. If there is no match, prints a
+ * warning and returns the length of haystack.
  * strstr() does the heavy lifting.
  */
 static Value callLocate(void) {
@@ -467,11 +468,13 @@ static Value callLocate(void) {
     }
     int start  = (int)vstart.ival;
     int bigLen = (int)strlen(vbig.sval);
-    if (start < 0)      start = 0;
-    if (start > bigLen) { freeVal(&vbig); freeVal(&vsmall); return makeInt(0); }
+    if (start < 0 || start > bigLen) start = bigLen;
 
-    char    *found = strstr(vbig.sval + start, vsmall.sval);
-    unsigned pos   = found ? (unsigned)(found - vbig.sval) : 0;
+    char *found = strstr(vbig.sval + start, vsmall.sval);
+    if (!found)
+        fprintf(stderr, "Warning at line %d: locate() could not find \"%s\"\n",
+                curLine, vsmall.sval);
+    unsigned pos = found ? (unsigned)(found - vbig.sval) : (unsigned)bigLen;
     freeVal(&vbig); freeVal(&vsmall);
     return makeInt(pos);
 }
