@@ -530,6 +530,7 @@ static Value callOverride(void) {
     int loc  = (int)vloc.ival;
     int tlen = (int)strlen(vt.sval);
     int olen = (int)strlen(vovr.sval);
+    if (loc < 0) loc = tlen;
 
     char *buf = strdup(vt.sval);   /* copy original, then patch in-place */
     for (int i = 0; i < olen && loc + i < tlen; i++)
