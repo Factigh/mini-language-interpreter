@@ -21,9 +21,10 @@ int isKeyword(char* str){
     return 0;
 }
 
-void analyze(FILE* input,FILE* output){
+int analyze(FILE* input,FILE* output){
     int c;
     int line = 1;
+    int errors = 0;
 
     while((c=fgetc(input)) !=EOF){
         
@@ -41,7 +42,7 @@ void analyze(FILE* input,FILE* output){
                 
                 if (i>=MAX_ID-1){
                     printf("Lexical Error at line %d: Identifier is too long.\n",line);
-                    return;
+                    return -1;
                 }
                 buffer[i++]= c;
             }
@@ -63,7 +64,7 @@ void analyze(FILE* input,FILE* output){
 
                 if (value> (UINT_MAX-digit)/10){
                     printf("Lexical Error at line %d: Integer overflow\n",line);
-                    return;
+                    return -1;
                 }
 
                 value = value*10 + digit;
@@ -78,7 +79,7 @@ void analyze(FILE* input,FILE* output){
             int current=0;
 
             char* buffer= malloc(capacity);
-            if (!buffer) return;
+            if (!buffer) return -1;
             while ((c= fgetc(input)) != EOF && c != '"'){
                 if (c=='\n') line++;
 
@@ -87,7 +88,7 @@ void analyze(FILE* input,FILE* output){
                     char* temp= realloc(buffer,capacity); //temp. pointer to prevent memory leak
                     if (!temp){
                         free(buffer);
-                        return;
+                        return -1;
                     }
                     buffer=temp;
                 }
@@ -98,7 +99,7 @@ void analyze(FILE* input,FILE* output){
             if (c==EOF){
                 printf("Lexical Error at line %d: String not closed\n",line);
                 free(buffer);
-                return;
+                return -1;
             }
             buffer[current]='\0';
             fprintf(output,"StringConst(\"%s\")\n",buffer);
@@ -120,12 +121,12 @@ void analyze(FILE* input,FILE* output){
                 }
                 if (c==EOF){
                     printf("Lexical Error at line %d: Comment not closed\n",line);
-                    return;
+                    return -1;
                 }
             }
             else{
                 printf("Lexical Error at line %d: invalid /\n",line);
-                return;
+                return -1;
             }
         }
         
@@ -137,7 +138,7 @@ void analyze(FILE* input,FILE* output){
             }
             else{
                 printf("Lexical Error at line %d: invalid :\n",line);
-                return;
+                return -1;
             }
         }
         else if(c=='+' || c=='-'){ // +/- operator
@@ -145,6 +146,9 @@ void analyze(FILE* input,FILE* output){
         }
         else if (c==';'){ //End Of Line
             fprintf(output,"EndOfLine\n");
+        }
+        else if(c==','){
+            fprintf(output,"Comma\n");
         }
         else if(c=='('){ 
             fprintf(output,"OpenParanthesis\n");
@@ -154,16 +158,18 @@ void analyze(FILE* input,FILE* output){
         }
         else{
             printf("Lexical Error at line %d: unknown character %c\n",line,c);
-            return;
+            fprintf(output,"Unknown(%c)\n",c);
+            errors++;
         }
     }
 
+    return errors;
 }
 
 int main(int argc,char* argv[]){
 
     if (argc != 2) {
-        printf("Usage: .\\TextJedi <filename>\n");
+        printf("Usage: .\\LexicalAnalyzer <filename>\n");
         return 1;
     }
 
@@ -181,10 +187,19 @@ int main(int argc,char* argv[]){
         return 1;
     }
 
-    analyze(in, out);
+    int errors = analyze(in, out);
 
     fclose(in);
     fclose(out);
+
+    if (errors < 0) {
+        printf("Lexical analysis stopped\n");
+        return 1;
+    }
+    if (errors > 0) {
+        printf("Lexical analysis done, %d error(s) found\n", errors);
+        return 1;
+    }
 
     printf("Lexical analysis done\n");
     return 0;
