@@ -176,11 +176,11 @@ int main(int argc,char* argv[]){
     char inputFile[256];
     char outputFile[256];
 
-    sprintf(inputFile, "%s.tj", argv[1]);
-    sprintf(outputFile, "%s.lx", argv[1]);
+    snprintf(inputFile, sizeof(inputFile), "%s.tj", argv[1]);
+    snprintf(outputFile, sizeof(outputFile), "%s.lx", argv[1]);
 
     FILE* in = fopen(inputFile, "r");
-    FILE* out = fopen(outputFile, "w");
+    FILE* out = in ? fopen(outputFile, "w") : NULL;
 
     if (!in || !out) {
         printf("File Error\n");

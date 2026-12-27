@@ -868,7 +868,13 @@ static void execStatement(void) {
         if (!fgets(buf, 100, stdin)) buf[0] = '\0';
         /* strip the trailing newline that fgets leaves in */
         int blen = (int)strlen(buf);
-        if (blen > 0 && buf[blen - 1] == '\n') buf[blen - 1] = '\0';
+        if (blen > 0 && buf[blen - 1] == '\n') {
+            buf[blen - 1] = '\0';
+        } else {
+            /* line was too long: discard the rest of it */
+            int ch;
+            while ((ch = getchar()) != '\n' && ch != EOF) { }
+        }
 
         if (v->type == VAR_TEXT) setTextVar(v, buf);
         else                     v->ival = (unsigned)atoi(buf);
